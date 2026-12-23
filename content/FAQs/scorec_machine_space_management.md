@@ -1,29 +1,35 @@
 ---
-title: Manage your space on SCOREC machines
+title: SCOREC filesystem
 ---
-5 GB of space is given for each user in the home directory and 500 GB is given in the `/lore/your-username` directory. Both the home and lore directories are shared across all SCOREC machines. The home directory is backed up regularly, but the lore directory is not. So, it is recommended to use the lore directory for large files (e.g. installations) and the home directory for small files (e.g. source files you are working on).
 
-### Quick tip for using VSCode on SCOREC machines remotely
-VSCode creates a `.vscode-server` directory in your home directory when you connect to a remote machine for the first time. This directory can grow to a large size (e.g. 1 GB) if you use a lot of extensions. So, it is recommended to change the settings _before the first remote connection_ using vscode as follows: (in the json file that opens when you click on the gear icon on the bottom left corner of VSCode)
-    
-```json
-"remote.SSH.serverInstallPath": {
-"machine_name1": "/lore/your-username/your-preferred-directory",
-"machine_name2": "/lore/your-username/another-or-same-preferred-directory"
-}
-```
-replace `machine_name1` and `machine_name2` with the name of the machine you are using (e.g. `romulus`). This will create the `.vscode-server` directory in the specified location instead of your home directory.
+### Filesystem overview
 
-You can also do the same thing on settings UI by searching for `remote.SSH.serverInstallPath` and changing the value for each machine.
+| Location | Shared across machines? | Backed up? | Size | Use it for |
+|---|---|---|---|---|
+| Home directory (`~`, `/users/<username>`) | Yes | Yes | 10 GB per user to start | Almost everything: source code, builds, installations, simulation input and output |
+| `/space/<username>` | No, each machine has its own | No | Small (it is the machine's local SSD) | Work that is too slow, or fails because of file locking, on the network-mounted home directory |
 
-### Change Chrome data directory to lore
-If you are using Google Chrome on SCOREC machines, you can change the cache directory to lore to save space in your home directory. To do this, run the following command in the terminal:
+#### Home directory
+Your home directory is the default place to work. It is the same on every SCOREC machine, and it is backed up regularly. Keep your source code, builds, installations, and simulation data here.
+
+#### `/space`
+`/space` is the local SSD of each machine. It is faster than the home directory, but:
+- it is **not backed up**,
+- it is **only visible on that one machine** (files in `/space` on one machine are not on any other machine),
+- it is relatively small and shared by everyone who uses that machine.
+
+The home directory is on a network filesystem, so heavy file access can be slow there, and some tools have trouble with its file locking. Use `/space` only if part of your workflow (for example, a large build or heavy file I/O) is too slow in your home directory, or runs into file locking problems there. Make your own folder for it instead of writing to `/space` directly:
 ```bash
-mkdir /lore/your-username/path/to/cache/directory
+mkdir -p /space/$USER
 ```
-change the path to the directory you want to use for cache. Then, run the following command:
-**You have to be connected with X11 forwarding to run this command or directly run it on the machine.**
+Copy anything you want to keep back to your home directory, since `/space` is not backed up.
+
+#### `/lore` (removed)
+SCOREC machines used to have a separate, larger `/lore/<username>` directory for installations and large files. It has been removed. If an older page in this documentation tells you to use `/lore/<username>`, use your home directory instead (or `/space/<username>` as described above).
+
+### Need more space?
+Every user starts with a 10 GB quota on the home directory. To see the 10 largest directories in your home directory, run:
 ```bash
-google-chrome-stable --user-data-dir=/lore/your-username/path/to/cache/directory
+du -h -x -d 1 ~ | sort -r -h | head -10
 ```
-This will save about half a GB of space in your home directory.
+If you need more than 10 GB, talk to your advisor first. Once your advisor approves, create a ticket with SCOREC IT asking for a larger home directory quota. Say how much space you need and why, and mention that your advisor approved it.
